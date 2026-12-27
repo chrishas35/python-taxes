@@ -1,0 +1,3 @@
+# Optional development tools; production calculations use only the standard library.
+plotly==7.3.0
+pypdf==7.4.2
