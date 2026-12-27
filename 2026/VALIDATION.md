@@ -14,7 +14,7 @@ The optional example/table checks need the dependencies in
 
 ## Reproducible checks
 
-* 50 synthetic tests cover the active federal/state Form graphs, registration,
+* 55 synthetic tests cover the active federal/state Form graphs, registration,
   comments/default reads, nested line overrides and downstream recalculation,
   printing, status enums, precision, `tax_due`, and marginal planning.
 * Three actual 2025 example input dictionaries run against the active 2026
@@ -82,3 +82,7 @@ A/B/C eligibility, capped-SALT allocation, 511-EIC base and special credits/taxe
 remain external. Out-of-state allocation is rejected. All outputs remain planning
 estimates with `filing_ready=False`; no filing, PDF filling or account operations
 are implemented. See [README.md](README.md) for the form coverage matrix.
+
+Review regressions cover deferred 2441 overrides, Oklahoma D/F/G overrides,
+nested calculation-context restoration, HSA filing-status record counts and
+separate spouse override records. Invalid counts raise ValueError before indexing.

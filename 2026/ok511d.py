@@ -1,7 +1,9 @@
+from common import annual_calculation
 from okform import OKForm
 from common import number
 
 class OK511D(OKForm):
+    @annual_calculation
     def __init__(f, inputs, federal):
         super().__init__(inputs)
         config=inputs.get('ok',{})

@@ -9,11 +9,12 @@ def annual_calculation(init):
     @wraps(init)
     def run(self, inputs, *args, **kwargs):
         token = _precision.set(inputs.get("disable_rounding", False))
+        previous = getattr(self, "_calculating", False)
         self._calculating = True
         try:
             return init(self, inputs, *args, **kwargs)
         finally:
-            self._calculating = False
+            self._calculating = previous
             _precision.reset(token)
     return run
 

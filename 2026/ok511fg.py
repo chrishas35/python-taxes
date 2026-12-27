@@ -1,8 +1,10 @@
+from common import annual_calculation
 from decimal import Decimal as D
 from okform import OKForm
 from common import number
 
 class OK511G(OKForm):
+    @annual_calculation
     def __init__(f, inputs, federal, state):
         super().__init__(inputs)
         base=inputs.get('ok',{}).get('reviewed_ok_eic_base')
@@ -21,6 +23,7 @@ class OK511G(OKForm):
     def title(f): return 'Schedule 511-G (reviewed 511-EIC base)'
 
 class OK511F(OKForm):
+    @annual_calculation
     def __init__(f, inputs, federal, ratio):
         super().__init__(inputs)
         if federal['11a']>100000: return

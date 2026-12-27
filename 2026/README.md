@@ -140,7 +140,9 @@ wages remain required; unknown inputs fail rather than silently omitting forms.
 Nested dictionaries such as `F1040={'1a': 110000}` and
 `F1040sa={'11': 5000}` override supported lines before downstream calculations.
 `F6251={'2i': 50000}` transfers an externally determined ISO adjustment.
-Separate spouse `F1040sse` and `F8889` overrides may use two dictionaries.
+Separate spouse `F1040sse` overrides may use two dictionaries. Joint `F8889`
+overrides require two dictionaries, including an empty record for a spouse
+without an override; a shared dictionary is rejected to prevent double counting.
 The accepted line sets are explicit in `f1040.FORM_LINES`; unsupported lines
 raise errors. Overrides of computed lines are manual amounts; they do not
 substantiate eligibility or recalculate independent source facts. Rebuild the

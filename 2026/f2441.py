@@ -18,12 +18,16 @@ class F2441(Form):
         f.must_file = 'care' in inputs
 
     def part2(f, f1040):
+        return f._part2(f.inputs, f1040)
+
+    @annual_calculation
+    def _part2(f, inputs, f1040):
         if f.must_file:
             f.details = care_credit(f.inputs['care'], number(f1040['11a']), f.earned,
                 f.inputs['status']==FilingStatus.JOINT, f.inputs['status']==FilingStatus.SEPARATE)
         f['9'] = f.details['credit']
         f['11'] = min(f['9'], f1040['18'])
-        f.details.update(taxable=f['26'], allowed_credit=f['11'])
+        f.details.update(taxable=f['26'], credit=f['9'], allowed_credit=f['11'])
         return f['11']
 
     def title(f):
