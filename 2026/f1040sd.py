@@ -46,4 +46,3 @@ class F1040sd(Form):
 
     def title(self):
         return 'Schedule D'
-
