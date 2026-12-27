@@ -57,7 +57,7 @@ class FederalTests(unittest.TestCase):
         self.assertEqual(f.total_tax, 100)
 
     def test_reject_unsupported_and_invalid(self):
-        for data in ({'k1': 100}, {'qualifying_children': 2}, {'wages': -1},
+        for data in ({'k1': 100}, {'unknown_credit': 2}, {'wages': -1},
                      {'wages': float('nan')}, {'age_blind_count': 0.5},
                      {'qualified_dividends': 10}, {'dependent': 1}):
             with self.assertRaises((ValueError, TypeError)):

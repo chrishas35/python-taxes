@@ -1,5 +1,21 @@
 """Shared validation and whole-dollar rounding."""
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, ROUND_HALF_EVEN
+from contextvars import ContextVar
+from functools import wraps
+
+_precision = ContextVar("annual_precision", default=None)
+
+def annual_calculation(init):
+    @wraps(init)
+    def run(self, inputs, *args, **kwargs):
+        token = _precision.set(inputs.get("disable_rounding", False))
+        self._calculating = True
+        try:
+            return init(self, inputs, *args, **kwargs)
+        finally:
+            self._calculating = False
+            _precision.reset(token)
+    return run
 
 
 def number(value):
@@ -15,7 +31,10 @@ def number(value):
 
 
 def dollars(value):
-    return int(number(value).quantize(Decimal('1'), rounding=ROUND_HALF_UP))
+    mode = _precision.get()
+    if mode is True:
+        return number(value)
+    return int(number(value).quantize(Decimal('1'), rounding=ROUND_HALF_UP if mode is None else ROUND_HALF_EVEN))
 
 
 def amount(data, key, default=0, signed=False):
