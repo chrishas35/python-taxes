@@ -1,5 +1,6 @@
 from form import Form
 
+# 2026 taxable maximum: https://www.ssa.gov/cola/factsheets/2026.html
 SS_WAGE_LIMIT = 184500
 
 # Not implemented: optional methods
