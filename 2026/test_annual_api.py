@@ -102,6 +102,8 @@ class AnnualAPI(unittest.TestCase):
         self.assertNotEqual(state2['14'],round(state2['14']))
         state3=OK511(dict(inputs,OK511={'13':95000}),f)
         self.assertEqual(state3['14'],4060)
+        state4=OK511(dict(inputs,OK511={'13':95100,'21':100.5}),f)
+        self.assertEqual((state4['14'],state4['21']),(4065,101))
         with self.assertRaises(ValueError): OK511(dict(inputs,OK511={'4':100}),f)
         with self.assertRaises(ValueError): OK511(dict(inputs,ok={'reviewed_subtractions':1}),f)
 
@@ -138,6 +140,21 @@ class AnnualAPI(unittest.TestCase):
         changed=copy.deepcopy(data)
         changed['F8949']={'long':3000.25}
         self.assertAlmostEqual(F1040(changed)['7a'],3000.25)
+
+    def test_numerical_changes_from_prior_scoped_rounding(self):
+        f=F1040(dict(status=FilingStatus.JOINT,wages=[100000.5,100000.5],
+            wages_medicare=[100000.5,100000.5],withholding=30000.5))
+        # Joint wages are summed before line rounding, while a .50 payment uses round().
+        self.assertEqual((f['11a'],f['15'],f['33'],f['34']),(200001,167801,30000,3660))
+        f=F1040(wages(200055,business_income=500,business_qbi_reviewed=True))
+        # 13 SE tax / 2 => round(6.5)=6. Medicare lines round separately:
+        # 55*.009=>0 and 462*.009=>4, instead of rounding their combined 4.653.
+        self.assertEqual((f['s1_15'],f['s2_11'],f['11a'],f['24']),(6,4,200549,36859))
+        f=F1040(wages(100000,business_income=1003,business_qbi_reviewed=True,
+                      dividends=1001,reit_dividends=1001))
+        # Business QBI 932*.2=>186 and REIT 1001*.2=>200; sum=386.
+        # The old aggregate worksheet rounded (932+1001)*.2 to 387.
+        self.assertEqual((f['13a'],f['15'],f['24']),(386,85447,13652))
 
     def test_explicit_unsupported_previous_annual_modules(self):
         for extra in ({'F8606':{'1':100}},{'foreign_tax':100},{'F8995A':{'1':100}},

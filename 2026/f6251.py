@@ -4,8 +4,10 @@ from form import Form
 
 class F6251(Form):
     @annual_calculation
-    def __init__(f, inputs, f1040, sched_a, sched_d):
+    def __init__(f, inputs, f1040, sched_a, sched_d, amt_sched_d=None):
         super().__init__(inputs)
+        if amt_sched_d is not None and amt_sched_d is not sched_d:
+            raise NotImplementedError('Different AMT capital basis requires reviewed AMT adjustment')
         idx=inputs['status']
         itemizes=f1040.props['itemized']
         if itemizes and 'reviewed_itemized' in inputs and 'reviewed_amt_itemized' not in inputs:
