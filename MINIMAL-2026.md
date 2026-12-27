@@ -41,9 +41,9 @@ worksheet is represented as verified merely because the copied code executes.
 
 California final 2026 540 instructions and Schedule P URLs were unavailable
 when checked. CA exemption-credit/itemized phaseout thresholds and Schedule P
-AMT parameters remain copied 2025 values, **not verified 2026 values**. State
-conformity adjustments for the new federal charitable floor and other federal
-changes also remain unresolved. Do not rely on the CA totals as verified 2026
+AMT parameters remain copied 2025 values, **not verified 2026 values**. The federal charitable floor is reversed for California using
+[FTB analysis of PL 119-21 section 70425](https://www.ftb.ca.gov/about-ftb/data-reports-plans/summary-of-federal-income-tax-changes/).
+Other state conformity adjustments remain unresolved. Do not rely on the CA totals as verified 2026
 results. Illinois final return schedules/conformity/credits have not all been
 verified; only its published exemption/rate were checked. These state gaps are
 explicit rather than guessed from inflation. Neither state is claimed complete.
@@ -74,3 +74,14 @@ foreign-credit paths, care boundaries, MFS AMT, SE cap, SALT, charitable floor,
 section 68/AMT, QBI threshold equality and eligible minimum. Their passing status
 establishes regression coverage for these cases, not certification of inherited
 or provisional rules. Earlier annual trees and the original branch remain intact.
+
+
+Automatic deduction selection compares the final line 14 totals of both
+permitted elections, including QBI, eligible cash charity and section 68.
+A private deduction-only constructor pass preserves the existing calculation
+ordering and rounding; only the selected graph proceeds to tax and credits.
+Explicit itemize_deductions choices remain authoritative; ties use standard.
+California restores only the amount removed by the new federal floor, in
+addition to separate Schedule CA adjustments. Those manual adjustments should
+exclude this automatically restored floor; percentage ceilings and other
+state differences still require their existing manual inputs.

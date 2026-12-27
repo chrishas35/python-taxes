@@ -37,7 +37,8 @@ class CA540sca(Form):
         f['2_C10'] = f.rowsum(['2_C8e', '2_C9'])
 
         f['2_B14'] = f.rowsum(['2_B1[1-3]'])
-        f['2_C14'] = f.rowsum(['2_C1[1-3]'])
+        f['2_C14'] = (f.rowsum(['2_C1[1-3]']) or 0) + max(0,
+            (f1040sa.rowsum(['11', '12', '13']) or 0) - f1040sa['14'])
 
         f.comment['2_B17'] = 'Itemized Deduction Subtractions'
         f['2_B17'] = f.rowsum(['2_B7', '2_B10', '2_B1[4-6]'])

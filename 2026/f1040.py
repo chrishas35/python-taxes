@@ -42,7 +42,7 @@ class F1040(Form):
     CAPGAIN20_LIMITS = [545500, 613700, 306850, 579600, 613700]
     SS_MAX = 11439.00
 
-    def __init__(f, inputs={}):
+    def __init__(f, inputs={}, _deductions_only=False):
         super(F1040, f).__init__(inputs)
 
         f.must_file = True
@@ -204,6 +204,15 @@ class F1040(Form):
                 f['11b'] - f['13a'] - (f['13b'] or 0) - f.BRACKET_LIMITS[inputs['status']][-1]))
 
         f['14'] = f['12e'] + f['13a'] + f['13b']
+        if _deductions_only:
+            return
+        if 'itemize_deductions' not in inputs:
+            alternative = copy.copy(inputs)
+            alternative['itemize_deductions'] = not sa.mustFile()
+            other = F1040(alternative, _deductions_only=True)
+            if other['14'] > f['14'] or (other['14'] == f['14'] and sa.mustFile()):
+                f.__init__(alternative)
+                return
 
         f.comment['15'] = 'Taxable Income'
         f['15'] = max(0, f['11b'] - f['14'])
