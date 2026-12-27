@@ -76,4 +76,26 @@ class Minimal(unittest.TestCase):
         f=F1040(data)
         self.assertTrue(any(type(x).__name__=='F8995A' for x in f.forms))
 
+    def test_phase_in_widths(self):
+        data=self.inputs(additional_qbi=10000)
+        data.update(wages=255350,wages_medicare=255350)
+        f=F1040(data)
+        self.assertEqual(f['13a'],1000)
+        a=next(x for x in f.forms if type(x).__name__=='F8995A')
+        self.assertEqual((a['23'],a['24']),(75000,50))
+        data.update(status=FilingStatus.JOINT,wages=[255350,255350],
+                    wages_ss=[184500,184500],wages_medicare=[255350,255350],
+                    medicare_withheld=[3702.575,3702.575])
+        f=F1040(data)
+        self.assertEqual(f['13a'],1000)
+    def test_salt_phaseout_and_care_cap(self):
+        from form import Form
+        for status,agi,expected in [(0,505100,40370),(0,606334,10000),(2,252600,20170)]:
+            parent=Form({});parent['11b']=agi
+            sa=F1040sa(dict(status=status,state_withholding=100000),parent)
+            self.assertEqual(sa['5e'],expected)
+        f=F1040(self.inputs(F2441={'12':10000,'16':10000},dependent_care_persons=1))
+        care=next(x for x in f.forms if type(x).__name__=='F2441')
+        self.assertEqual((care['25'],f['1e']),(7500,2500))
+
 if __name__=='__main__':unittest.main()
