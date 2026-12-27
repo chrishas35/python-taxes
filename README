@@ -11,3 +11,6 @@ for your tax return or specific circumstances without modification. I am
 not a tax accountant and this is not tax advice.
 
 See example_*.py files in each year's subdirectory for usage instructions.
+
+2026 partial planning support and its explicit coverage limitations are
+documented in 2026/README.md. It is not a completed filing implementation.
