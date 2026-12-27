@@ -37,7 +37,7 @@ class AnnualPayroll(unittest.TestCase):
         se = F1040sse({'business_income': 10000, 'wages_ss': 184500})
         f = F8959({'status': FilingStatus.SINGLE,
                    'wages_medicare': 200000, 'medicare_withheld': 2900,
-                   'F8959': {'14': 0}}, se)
+                   'F8959': {'7': 0}}, se)
         self.assertEqual(f['8'], se['6'])
         self.assertEqual(f['18'], 83)
 

@@ -158,7 +158,10 @@ class AnnualAPI(unittest.TestCase):
 
     def test_explicit_unsupported_previous_annual_modules(self):
         for extra in ({'F8606':{'1':100}},{'foreign_tax':100},{'F8995A':{'1':100}},
-                      {'F8889':{'12':100}}, {'F1040sd':{'18':100}}):
+                      {'F8889':{'12':100}}, {'F1040sd':{'18':100}},
+                      {'F8959':{'14':100}}, {'F1040sse':{'1a':100}},
+                      {'capital_gain_long':1,'F8949':{'long':1}},
+                      {'qualifying_children':1,'dependents':dict(children=1,eligibility_reviewed=True)}):
             with self.assertRaises(ValueError): F1040(dict(wages(),**extra))
 
 

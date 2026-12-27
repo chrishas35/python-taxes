@@ -59,8 +59,8 @@ FORM_LINES = {
     'F1040sa': {'1','2','3','4','5a','5b','5c','5d','5e','7','8a','8b','8c','9','10','11','12','14','17'},
     'F1040sd': {'1','2','3','4','5','6','7','8','9','10','11','12','13','14','15','16','21'},
     'F1040se': {'32','41'}, 'F8949': {'short','long'},
-    'F1040sse': {'1a','1b','2','3','4a','4b','4c','5b','6','7','8a','8b','8c','8d','9','10','11','12','13'},
-    'F8959': {str(x) for x in range(1,25)}, 'F8889': {'13','16','17b'},
+    'F1040sse': {'2','3','4a','4c','6','7','8a','8d','9','10','11','12','13'},
+    'F8959': {'1','4','5','6','7','8','9','10','11','12','13','18','19','20','21','22','24'}, 'F8889': {'13','16','17b'},
     'F2441': {'9','11','25','26'}, 'F8995': {'2','3','4','5','6','8','9','10','11','12','13','14','15','16','17'},
     'F6251': {'1a','1b','2a','2g','2i','3','4','5','6','7','9','10','11'},
     'F8960': {'1','2','4a','5a','8','11','12','13','14','15','16','17'},
@@ -127,8 +127,10 @@ def normalize(inputs):
         if key not in ('business_income',) and any(v<0 for v in values): raise ValueError(key+' must be nonnegative')
     if inputs.get('qualified_dividends',0)>inputs.get('dividends',0): raise ValueError('Qualified dividends must be included in dividends')
     if inputs.get('reit_dividends',0)>inputs.get('dividends',0)-inputs.get('qualified_dividends',0): raise ValueError('REIT dividends must be included in nonqualified dividends')
-    if 'transactions' in inputs and any(k in inputs for k in ('capital_gain_short','capital_loss_short','capital_gain_long','capital_loss_long','capital_gain_dist','capital_gain_carryover_short','capital_gain_carryover_long')):
+    if ('transactions' in inputs or 'F8949' in inputs) and any(k in inputs for k in ('capital_gain_short','capital_loss_short','capital_gain_long','capital_loss_long','capital_gain_dist','capital_gain_carryover_short','capital_gain_carryover_long')):
         raise ValueError('Transactions and aggregate capital gains would double count')
+    if 'dependents' in inputs and ('qualifying_children' in inputs or 'other_dependents' in inputs):
+        raise ValueError('Use annual dependent counts or structured dependents, not both')
     if 'pass_throughs' in inputs and 'reviewed_schedule_e' in inputs: raise ValueError('Cannot mix pass-throughs and reviewed Schedule E')
     if inputs.get('reviewed_schedule_e') and not {'reviewed_niit_schedule_e','reviewed_qbi_deduction'} <= inputs.keys():
         raise ValueError('Reviewed Schedule E needs NIIT allocation and QBI deduction')
