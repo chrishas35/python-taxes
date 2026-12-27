@@ -1,6 +1,6 @@
 from form import Form
 
-SS_WAGE_LIMIT = 176100
+SS_WAGE_LIMIT = 184500
 
 # Not implemented: optional methods
 class F1040sse(Form):

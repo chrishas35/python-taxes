@@ -17,18 +17,18 @@ class F1040sa(Form):
         f['7'] = f.rowsum(['5e', '6'])
         f['8e'] = f.rowsum(['8a', '8b', '8c'])
         f['10'] = f.rowsum(['8e', '9'])
-        f['14'] = f.rowsum(['11', '12', '13'])
+        f['14'] = max(0, (f.rowsum(['11', '12', '13']) or 0) - max(0, f1040['11b']) * .005)
         f['17'] = f.rowsum(['4', '7', '10', '14', '15', '16'])
 
     def salt_cap_limit(f, inputs, f1040):
         w = {}
-        w['1'] = 40000
+        w['1'] = 40400
         w['2'] = f1040['11b']
         w['4'] = w['2']
-        w['5'] = 250000 if inputs['status'] == FilingStatus.SEPARATE else 500000
+        w['5'] = 252500 if inputs['status'] == FilingStatus.SEPARATE else 505000
         w['6'] = w['4'] - w['5']
         if w['6'] > 0:
-            w['7'] = w['6'] * .3
+            w['7'] = w['6'] * (.6 if inputs['status'] == FilingStatus.SEPARATE else .3)
             w['8'] = w['1'] - w['7']
             w['9'] = max(10000, w['8'])
             f.props['SALT_cap_phaseout'] = w['9'] > 10000

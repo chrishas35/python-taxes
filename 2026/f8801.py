@@ -15,8 +15,8 @@ class F8801(Form):
         f['24'] = max(0, f['22'] - f['23'])
         f.comment['25'] = 'Minimum tax credit'
         f['25'] = min(f['21'], f['24'])
-        f.comment['26'] = 'Credit carryforward to 2026'
+        f.comment['26'] = 'Credit carryforward to 2027'
         f['26'] = f['21'] - f['25']
 
     def title(self):
-        return 'Form 8801 (for 2025 filing)'
+        return 'Form 8801 (for 2026 filing)'

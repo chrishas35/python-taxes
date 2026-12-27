@@ -5,6 +5,7 @@ class F2441(Form):
     """Form 2441, Child and Dependent Care Expenses"""
     def __init__(f, inputs, sse):
         super(F2441, f).__init__(inputs)
+        f.status = inputs['status']
         # Part III must be completed before Part II
         f['15'] = f['12'] + f['13'] - f['14']
         f['17'] = min(f['15'], f['16'])
@@ -17,7 +18,7 @@ class F2441(Form):
         else:
             f['18'] = f['19'] = f.earned_income(inputs['wages'], sse)
         f['20'] = max(0, min(f['17'], f['18'], f['19']))
-        f['21'] = 5000
+        f['21'] = 7500
         # TODO: partnership/proprietorship-provided childcare benefits
         f['22'] = 0
         f['23'] = f['15'] - f['22']
@@ -45,7 +46,7 @@ class F2441(Form):
         f['5'] = f['19']
         f['6'] = max(0, min(f['3'], f['4'], f['5']))
         f['7'] = f1040['11a']
-        f['8'] = f.credit_percent(f['7'])
+        f['8'] = f.credit_percent(f['7'], f.status)
         f['9a'] = f['6'] * f['8'] / 100.0
         f['9c'] = f.rowsum(['9a', '9b'])
         f['10'] = max(0, f1040['18'] - f1040['s3_1'] - f1040['s3_6l'])
@@ -62,9 +63,12 @@ class F2441(Form):
             return wages
 
     @classmethod
-    def credit_percent(cls, agi):
-        upper = 45000
-        return min(35, math.floor((upper - min(upper, agi)) / 2000.0) + 20)
+    def credit_percent(cls, agi, status=FilingStatus.SINGLE):
+        first = min(15, math.ceil(max(0, agi - 15000) / 2000.0))
+        joint = status == FilingStatus.JOINT
+        second = math.ceil(max(0, agi - (150000 if joint else 75000)) /
+                           (4000.0 if joint else 2000.0))
+        return max(20, 50 - first - second)
 
     def title(self):
         return 'Form 2441'

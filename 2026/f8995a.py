@@ -6,8 +6,11 @@ class F8995A(Form):
         super(F8995A, f).__init__(inputs)
 
         income = f1040['11a'] - f1040['s1a_13'] - f1040['12e']
-        threshold = f1040.BRACKET_LIMITS[inputs['status']][3]
-        phase_in = 100000 if inputs['status'] == FilingStatus.JOINT else 50000
+        if not f1040.props['itemized']:
+            income -= min(inputs.get('nonitemizer_cash_charity', 0),
+                2000 if inputs['status'] == FilingStatus.JOINT else 1000)
+        threshold = [201750, 403500, 201775, 201750, 201750][inputs['status']]
+        phase_in = 150000 if inputs['status'] == FilingStatus.JOINT else 75000
 
         assert income >= threshold
 
@@ -73,6 +76,8 @@ class F8995A(Form):
         f['37'] = min(f['32'], f['36'])
         f.comment['39'] = 'Total QBI deduction'
         f['39'] = f.rowsum(['37', '38'])
+        if inputs.get('qbi_minimum_eligible', False):
+            f['39'] = max(400, f['39'])
         f.comment['40'] = 'REIT and PTP carryforward'
         f['40'] = min(0, f['28'] + f['29']) or None
 

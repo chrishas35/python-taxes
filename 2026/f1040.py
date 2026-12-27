@@ -28,19 +28,19 @@ import pprint
 #   tax_exempt_interest (optional)
 
 class F1040(Form):
-    STD_DED = [15750, 31500, 15750, 23625, 31500]
-    AGE_BLIND = [2000, 1600, 1600, 2000, 1600]
+    STD_DED = [16100, 32200, 16100, 24150, 32200]
+    AGE_BLIND = [2050, 1650, 1650, 2050, 1650]
     BRACKET_RATES = [0.10, 0.12, 0.22, 0.24, 0.32, 0.35, 0.37]
     BRACKET_LIMITS = [
-        [11925, 48475, 103350, 197300, 250525, 626350], # SINGLE
-        [23850, 96950, 206700, 394600, 501050, 751600], # JOINT
-        [11925, 48475, 103350, 197300, 250525, 375800], # SEPARATE
-        [17000, 64850, 103350, 197300, 250500, 626350], # HEAD
-        [23850, 96950, 206700, 394600, 501050, 751600], # WIDOW
+        [12400, 50400, 105700, 201775, 256225, 640600], # SINGLE
+        [24800, 100800, 211400, 403550, 512450, 768700], # JOINT
+        [12400, 50400, 105700, 201775, 256225, 384350], # SEPARATE
+        [17700, 67450, 105700, 201750, 256200, 640600], # HEAD
+        [24800, 100800, 211400, 403550, 512450, 768700], # WIDOW
     ]
-    CAPGAIN15_LIMITS = [48350, 96700, 48350, 64750, 96700]
-    CAPGAIN20_LIMITS = [533400, 600050, 300000, 566700, 600050]
-    SS_MAX = 10918.20
+    CAPGAIN15_LIMITS = [49450, 98900, 49450, 66200, 98900]
+    CAPGAIN20_LIMITS = [545500, 613700, 306850, 579600, 613700]
+    SS_MAX = 11439.00
 
     def __init__(f, inputs={}):
         super(F1040, f).__init__(inputs)
@@ -185,7 +185,9 @@ class F1040(Form):
 
         f['s1a_38'] = f.rowsum(['s1a_13', 's1a_21', 's1a_30', 's1a_37'])
 
-        if f['11a'] - f['s1a_13'] - f['12e'] < f.BRACKET_LIMITS[inputs['status']][3]:
+        charity = 0 if sa.mustFile() else min(inputs.get('nonitemizer_cash_charity', 0),
+            2000 if inputs['status'] == FilingStatus.JOINT else 1000)
+        if f['11a'] - f['s1a_13'] - f['12e'] - charity <= [201750, 403500, 201775, 201750, 201750][inputs['status']]:
             f8995 = f.addForm(F8995(inputs, f, sd))
             if f8995.mustFile():
                 f['13a'] = f8995['15']
@@ -195,6 +197,11 @@ class F1040(Form):
                 f['13a'] = f8995a['39']
 
         f['13b'] = f.get('s1a_38')
+        if not sa.mustFile():
+            f['13b'] = (f['13b'] or 0) + charity
+        if sa.mustFile():
+            f['12e'] -= (2 / 37) * min(f['12e'], max(0,
+                f['11b'] - f['13a'] - (f['13b'] or 0) - f.BRACKET_LIMITS[inputs['status']][-1]))
 
         f['14'] = f['12e'] + f['13a'] + f['13b']
 

@@ -16,6 +16,9 @@ class F8995(Form):
         f['9'] = f['8'] * 0.2
         f['10'] = f['5'] + f['9']
         f['11'] = f1040['11a'] - f1040['s1a_13'] - f1040['12e']
+        if not f1040.props['itemized']:
+            f['11'] -= min(inputs.get('nonitemizer_cash_charity', 0),
+                2000 if inputs['status'] == FilingStatus.JOINT else 1000)
         if sched_d.mustFile():
             f['12'] = f1040['3a'] + max(0, min(sched_d['15'], sched_d['16']))
         else:
@@ -24,6 +27,8 @@ class F8995(Form):
         f['14'] = f['13'] * 0.20
         f.comment['15'] = 'Total QBI deduction'
         f['15'] = min(f['10'], f['14'])
+        if inputs.get('qbi_minimum_eligible', False):
+            f['15'] = max(400, f['15'])
         f.comment['16'] = 'QBI carryforward'
         f['16'] = min(f['2'] + f['3'], 0.)
         f.comment['17'] = 'REIT and PTP carryforward'

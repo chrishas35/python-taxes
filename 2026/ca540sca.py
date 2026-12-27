@@ -1,7 +1,7 @@
 from form import Form, FilingStatus
 
 class CA540sca(Form):
-    STD_DED = [5706, 11412, 5706, 11412, 11412]
+    STD_DED = [5900, 11800, 5900, 11800, 11800]
 
     def __init__(f, inputs, f1040, f1040sa):
         super(CA540sca, f).__init__(inputs)

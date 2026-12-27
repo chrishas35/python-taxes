@@ -2,9 +2,9 @@ from form import Form, FilingStatus
 
 class F6251(Form):
     """Form 6251, Alternative Minimum Tax"""
-    EXEMPTIONS = [88100, 137000, 68500, 88100, 137000]
-    EXEMPT_LIMITS = [626350, 1252700, 626350, 626350, 1252700]
-    RATE_CHANGE = [239100, 239100, 119550, 239100, 239100]
+    EXEMPTIONS = [90100, 140200, 70100, 90100, 140200]
+    EXEMPT_LIMITS = [500000, 1000000, 500000, 500000, 1000000]
+    RATE_CHANGE = [244500, 244500, 122250, 244500, 244500]
     def __init__(f, inputs, f1040, sched_a, sched_d, sched_d_re):
         """sched_d is the regular tax schedule D. sched_d_re is schedule D
            refigured for AMT.
@@ -13,6 +13,8 @@ class F6251(Form):
         f['1a'] = f1040['14'] - f1040['s1a_37']
         f['1b'] = f1040['11b'] - f['1a']
         f['2a'] = sched_a.get('7') if sched_a else f1040.get('12e')
+        if sched_a:
+            f['2a'] -= sched_a['17'] - f1040['12e']
 
         if 's1_1' in f1040:
             # TODO: refunds from 1040 schedule 1, line 8z
@@ -23,14 +25,14 @@ class F6251(Form):
 
         f['4'] = f.rowsum(['1b', '2[a-z]', '3'])
         if inputs['status'] == FilingStatus.SEPARATE:
-            UPPER = 8 * EXEMPTIONS[inputs['status']] + \
-                        EXEMPT_LIMITS[inputs['status']]
-            LOWER = 4 * EXEMPTIONS[inputs['status']] + \
-                        EXEMPT_LIMITS[inputs['status']]
+            UPPER = 4 * f.EXEMPTIONS[inputs['status']] + \
+                        f.EXEMPT_LIMITS[inputs['status']]
+            LOWER = 2 * f.EXEMPTIONS[inputs['status']] + \
+                        f.EXEMPT_LIMITS[inputs['status']]
             if f['4'] >= UPPER:
-                f['4'] += EXEMPTIONS[inputs['status']]
+                f['4'] += f.EXEMPTIONS[inputs['status']]
             elif f['4'] > LOWER:
-                f['4'] += (f['4'] - LOWER) * .25
+                f['4'] += (f['4'] - LOWER) * .50
         f['5'] = f.exemption(inputs)
         f['6'] = f['4'] - f['5']
         if f['6'] <= 0:
@@ -100,7 +102,7 @@ class F6251(Form):
         w['2'] = f['4']
         w['3'] = f.EXEMPT_LIMITS[inputs['status']]
         w['4'] = max(w['2'] - w['3'], 0)
-        w['5'] = w['4'] * .25
+        w['5'] = w['4'] * .50
         w['6'] = max(w['1'] - w['5'], 0)
         # TODO: certain children under age 24
         return w['6']

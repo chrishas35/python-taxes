@@ -29,8 +29,8 @@ class IL1040(Form):
         This implementation is intended for personal use and may not cover all edge cases or Illinois tax situations.
         It relies on several sub-forms (IL1040M, IL1040E_EITC, IL1040ICR) for specific calculations.
     """
-    PERSONAL_EXEMPTION = 2850  # 2025 IL value
-    DEPENDENT_EXEMPTION = 2850
+    PERSONAL_EXEMPTION = 2925  # 2026 IL value
+    DEPENDENT_EXEMPTION = 2925
     AGE_BLIND = 1000
     TAX_RATE = 0.0495  # 2025 IL flat rate
 

@@ -1,8 +1,7 @@
 python-taxes
 by David Moore
 
-Python code for computing Federal and state taxes (CA and IL), with scoped
-2026 Oklahoma resident planning support.
+Python code for computing Federal and state taxes (CA and IL).
 
 Licensed under the GNU GPL v2.0. Please contact me if you are planning to
 use or redistribute this code for any serious purpose.
@@ -13,5 +12,7 @@ not a tax accountant and this is not tax advice.
 
 See example_*.py files in each year's subdirectory for usage instructions.
 
-2026 partial planning support and its explicit coverage limitations are
-documented in 2026/README.md. It is not a completed filing implementation.
+The 2026 directory is a minimal annual port of 2025. See MINIMAL-2026.md
+for verified changes and provisional rules; state validation is incomplete.
+Oklahoma and the earlier scoped implementation remain on the separate
+tax-year-2026 branch, not in this minimal annual port.
