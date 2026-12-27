@@ -1,4 +1,4 @@
-"""Run all five 2025 examples without opening chart windows.
+"""Run the five annual examples in both 2025 and 2026 without chart windows.
 
 Use ../.venv/bin/python check_legacy_examples.py from this directory, or invoke
 from the repository root. Each example runs in a fresh interpreter.
@@ -26,6 +26,8 @@ if 'marginal_rates' in path.name:
 with contextlib.redirect_stdout(io.StringIO()):
     runpy.run_path(str(path), run_name='__main__')
 '''
-for path in sorted((root / '2025').glob('example_*.py')):
-    subprocess.run([sys.executable, '-c', runner, str(path)], check=True)
-    print('PASS', path.name)
+for year in ('2025','2026'):
+ for path in sorted((root / year).glob('example_*.py')):
+    if path.name == 'example_returns.py': continue
+    subprocess.run([sys.executable, '-B', '-c', runner, str(path)], check=True)
+    print('PASS', year, path.name)

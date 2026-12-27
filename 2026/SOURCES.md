@@ -13,6 +13,7 @@ as final 2026 instructions.
 | Charitable limits/floor | [IRC 170](https://uscode.house.gov/us/usc/119-124/t26/s170/) | Unmixed current-year ordinary 50%-property or 60%-cash gifts only; mixed/above-cap cases rejected |
 | Noncash documentation | [8283 instructions](https://www.irs.gov/instructions/i8283) | Flags only; no appraisal/substantiation determination |
 | Transaction transfers | [8949 instructions](https://www.irs.gov/instructions/i8949) | Current instructions identify 2025; continuing proceeds/basis/adjustment mechanics only |
+| Social Security taxable maximum | [SSA 2026 fact sheet](https://www.ssa.gov/cola/factsheets/2026.html) | Final $184,500 annual base; annual Schedule SE port |
 | SE factor, rates, cap | [IRS SE guidance](https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes), [2026 SE](https://www.irs.gov/pub/irs-pdf/f1040sse.pdf) | Published 2026 normal-method rules |
 | Additional Medicare | [8959 instructions (2026)](https://www.irs.gov/instructions/i8959) | Final 2026 instructions |
 | NIIT | [8960 instructions](https://www.irs.gov/instructions/i8960) | Current publication identifies 2025; continuing normal income/rate/threshold rules |
@@ -37,3 +38,10 @@ available, but does not establish that all instructions are final. Draft 2026
 6251/8995-A/1040 guidance was distinguished during research and was not used as
 a substitute for enacted law or final published values. No old filing tax table
 has been relabeled 2026; federal outputs remain planning estimates.
+
+The current Schedule A PDF still identifies 2025. The annual Schedule A
+subtotal interface follows that template with the enacted 2026 charitable
+floor and SALT values; it is not represented as final 2026 form completion.
+State 511/D/F/G numbered transfers were checked against the final 2026 Form
+511. State amounts use OTC half-up rounding; federal annual compatibility uses
+upstream ties-to-even `round()` at line assignment, with a precision toggle.

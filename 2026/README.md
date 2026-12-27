@@ -15,7 +15,8 @@ Production calculations use only Python's standard library. Plotly and pypdf
 are optional development dependencies installed in the local `.venv`.
 Import `F1040` from this directory and pass a dictionary; see
 `example_returns.py` and `test_integration.py` for synthetic examples.
-Earlier annual APIs are unchanged. This is a smaller, deliberately strict API.
+The active `F1040` inherits the annual `Form` class and builds named supporting
+forms before transferring their lines. Earlier years are unchanged.
 `filing_ready` remains **False**: rates are planning schedules, not the IRS
 tax table, and several forms require external review. No submission, PDF filling,
 or electronic filing is implemented.
@@ -50,13 +51,15 @@ long character need external computation.
 
 ## Input contract
 
-* `status`: `single`, `joint`, `separate`, `head`, `widow`.
+* `status`: `FilingStatus.SINGLE`, `JOINT`, `SEPARATE`, `HEAD`, or `WIDOW`,
+  imported from `form`. Strings remain accepted as a compatibility convenience.
 * Wages/payroll/business amounts are per person, with two-element lists for
   joint business/care work. Simple returns can use combined joint wages.
   Explicit W-2 Medicare wages are mandatory with wages; SE requires explicit
   Social Security wages, including zero. `withholding` is income tax only;
   `medicare_withheld` supplies a separate Additional Medicare credit.
-* `business_profit` is net profit, not gross receipts.
+* `business_income` minus `business_expenses` is net profit; this code does not
+  prepare Schedule C business books.
   `business_qbi_reviewed=True` affirms QBI eligibility before the automatic SE
   deduction. Other owner deductions require reviewed QBI computation.
 * Each `pass_throughs` record requires `kind` (`s_corp`/`partnership`), `owner`
@@ -98,18 +101,76 @@ long character need external computation.
 
 Unknown keys, missing review assertions and unsafe combinations raise errors.
 Warnings/`required_forms` expose remaining work. Omitted amounts mean zero,
-not reviewed. Whole-dollar amounts use half-up rounding.
+not reviewed. Federal line writes use upstream `round()` (ties to even); `disable_rounding=True`
+keeps floating precision throughout the graph. Oklahoma lines follow OTC half-up
+rounding, also disabled in precision mode. Tax-table lookup remains discrete.
 See [SOURCES.md](SOURCES.md) for rules and publication status.
 
-## Verification and repository state
+## Annual API and planning
 
-Initial fork master `0a6e260` was three commits behind upstream `da09e64`, with
-no fork-only master commits. Only `tax-year-2026` was advanced; master and remote
-`chrishas35/python313` were preserved. No pushes/PRs. Historical annual files
-remain unchanged from that upstream commit.
+```python
+from form import FilingStatus
+from f1040 import F1040
+from ok511 import OK511
+import plan
 
-Tests include single/joint/business/ISO scenarios, independently worked K-1/
-HSA/credit integration, tax/credit boundaries, per-spouse SE caps, duplicate-input
-errors, and all Oklahoma row boundaries. The table check pins the official PDF
-SHA-256 and compares every value. All five 2025 examples run; chart traces are
-validated (700/890 points) without opening browser windows.
+inputs = dict(status=FilingStatus.SINGLE, exemptions=1,
+              wages=100000, wages_ss=100000, wages_medicare=100000,
+              medicare_withheld=1450, withholding=20000,
+              state_withholding=5000)
+federal = F1040(inputs)
+state = OK511(inputs, federal)
+federal.printAllForms()
+state.printAllForms()
+print(federal['11a'], federal.get('2a'), federal.tax_due())
+rate, before, after = plan.marginal_tax_rate(F1040, inputs, 'wages')
+```
+
+Annual inputs include `capital_gain_short`, `capital_loss_short`,
+`capital_gain_long`, `capital_loss_long`, `capital_gain_dist`,
+`capital_gain_carryover_short/long` (signed losses), `can_be_dependent`,
+`age_blind_boxes`, `business_income/expenses`, `qualifying_children`,
+`other_dependents`, `state_withholding`, `extra_state_tax_payments`,
+`itemize_deductions`, and a list of federal `estimated_payments`.
+Eligible child/dependent counts and mortgage amounts are externally reviewed
+facts, including when supplied using annual names. Business QBI still requires
+`business_qbi_reviewed=True`. Explicit Medicare wages and SE Social Security
+wages remain required; unknown inputs fail rather than silently omitting forms.
+
+Nested dictionaries such as `F1040={'1a': 110000}` and
+`F1040sa={'11': 5000}` override supported lines before downstream calculations.
+`F6251={'2i': 50000}` transfers an externally determined ISO adjustment.
+Separate spouse `F1040sse` and `F8889` overrides may use two dictionaries.
+The accepted line sets are explicit in `f1040.FORM_LINES`; unsupported lines
+raise errors. Overrides of computed lines are manual amounts; they do not
+substantiate eligibility or recalculate independent source facts. Rebuild the
+return after changing inputs; assignment after construction is not reactive.
+Comments, props, registration, zero-default indexing, nullable `get`, printing,
+`tax_due`, and `plan` follow the annual interface.
+
+Oklahoma follows `OK511(inputs, federal)` and uses `state_withholding` by
+default. Put reviewed state-only amounts in `inputs['ok']`, using the names
+listed above, or use numbered reviewed `OK511A/B/C` dictionaries. Their totals
+are transferred to 511; their eligibility is not calculated. `OK511D/F/G`
+children expose the supported deduction/credit calculations. Numeric `OK511`
+overrides recalculate downstream lines. Out-of-state line 4 and unsupported
+schedules are rejected. Generic reviewed credit pools remain planning transfers,
+not completed credit forms. For combined federal/state marginal planning,
+construct both inside the callable supplied to `plan` and sum `tax_due()`.
+
+Earlier scoped aliases (`business_profit`, `short_gain`, `long_gain`,
+`dependent`, `age_blind_count`) remain accepted; duplicate aliases fail.
+`resident_511` remains a compatibility summary of the active `OK511` graph.
+The named forms use the 2025 annual dependency conventions and 2026 rules.
+Where final 2026 instructions/forms are unavailable, supported subtotal line
+conventions remain provisional; printed output is not a completed filing form.
+
+## Verification
+
+Tests include actual 2025 example dictionaries run against 2026; printing,
+line overrides and dependent recalculation; precision and marginal planning;
+single/joint/business/ISO cases; K-1/HSA/8949/care/child/Form-3800 integration;
+credit/tax boundaries; review safeguards; and every Oklahoma row boundary.
+The example runner executes both years' five annual examples and validates
+chart data without opening a browser. The official table check pins the PDF
+hash and compares every value. See [VALIDATION.md](VALIDATION.md).

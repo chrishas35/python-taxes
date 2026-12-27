@@ -1,7 +1,8 @@
 python-taxes
 by David Moore
 
-Python code for computing Federal and state taxes (CA and IL).
+Python code for computing Federal and state taxes (CA and IL), with scoped
+2026 Oklahoma resident planning support.
 
 Licensed under the GNU GPL v2.0. Please contact me if you are planning to
 use or redistribute this code for any serious purpose.

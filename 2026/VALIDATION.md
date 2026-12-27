@@ -1,65 +1,84 @@
-# Implementation and validation report
+# Validation
 
-Project: `/Users/chris/Development/github.com/chrishas35/python-taxes`.
-Local branch: `tax-year-2026`. No pushes, PRs or publication.
+Run from the repository root:
 
-The continuation expands the earlier scoped calculator into integrated federal
-planning support. The single/joint business and ISO examples cover the federal
-income categories in the existing 2025 examples. The API remains deliberately
-strict rather than pretending all older per-line overrides are implemented.
+```sh
+python3 -B -m unittest discover -s 2026 -v
+python3 -B 2026/example_returns.py
+.venv/bin/python -B 2026/check_legacy_examples.py
+.venv/bin/python -B 2026/check_ok_table.py
+```
 
-## Results
+The optional example/table checks need the dependencies in
+`requirements-dev.txt`. Production calculations use the standard library.
 
-* 32 standard-library synthetic tests pass on Python 3.15.3, including every
-  Oklahoma table interval's endpoints (7,304 lookup assertions).
-* All five existing 2025 examples pass in `.venv`. Plotly charts each have two
-  finite traces, with 700 single-filer and 890 joint-filer points; display calls
-  are intercepted, with no browser launch.
-* The 1,826 Oklahoma table records match every value extracted from the
-  hash-pinned official 2026 PDF; no inferred lower-income tax formula is used.
-* Independently worked new examples produce:
+## Reproducible checks
 
-| Synthetic scenario | Federal AGI | Regular tax | AMT | SE tax | Total federal tax |
-|---|---:|---:|---:|---:|---:|
-| Single business/investment | 114,646 | 15,553 | 0 | 707 | 16,260 |
-| Joint business/investment, one eligible child | 214,646 | 28,723 | 0 | 707 | 27,230 |
-| Joint business/investment, 100,000 ISO adjustment | 214,646 | 28,723 | 15,436 | 707 | 44,866 |
+* 50 synthetic tests cover the active federal/state Form graphs, registration,
+  comments/default reads, nested line overrides and downstream recalculation,
+  printing, status enums, precision, `tax_due`, and marginal planning.
+* Three actual 2025 example input dictionaries run against the active 2026
+  entry point. The intentional adaptations are an explicit business-QBI review
+  assertion and omission of the California-only schedule. Single/joint business
+  income, distributions, child credits and the ISO AMT override are exercised.
+* All five annual example scripts in both 2025 and 2026 run. Plotly display is
+  intercepted; both finite traces have 700 single-filer or 890 joint-filer
+  points. The complete sweeps test precision across deduction/tax phaseouts.
+* Every endpoint of all 1,826 Oklahoma table intervals is checked. The separate
+  official-PDF check verifies the publication hash and all extracted values.
+* Existing independent examples retain AGI/tax results: single business and
+  investments 114,646 / 16,260; joint with one eligible child 214,646 / 27,230;
+  joint with a 100,000 ISO adjustment 214,646 / 44,866. The combined K-1/HSA/
+  8949/care/child/3800 example retains AGI 103,200 and tax 3,794.
+* Boundary checks cover SALT/MFS and charity floors/limits; section 68 and AMT;
+  SE wage caps; Medicare/NIIT; child/care credits; spouse HSA allocations; QBI
+  thresholds/minimum/loss; business-credit limits; state D/F/G and withholding;
+  duplicate inputs; missing review assertions; and unsupported lines/forms.
 
-The expected values are worked from rate schedules in test comments, not copied
-from another year's code. A separate K-1/HSA/8949/care/child/Form-3800 integration
-case yields AGI 103,200, regular tax 7,544, and total tax 3,794.
+## Accounted numerical changes
 
-Boundary tests cover SALT phase-down including MFS; exact 2/37 itemized reduction;
-charitable floor/percentage restrictions and 8283 thresholds; per-spouse SE caps;
-Medicare and NIIT thresholds; AMT phaseouts/capital stacking/MFS adjustment;
-dependent-care rate changes; child credit phaseout and refund limits; HSA shared
-limits; simplified QBI thresholds/minimum/loss; general/specified business credit
-tax limits; state D/F/G rules; and duplicate/missing-review errors.
+The annual API uses upstream line rounding and dependency ordering. Synthetic
+comparisons against the earlier scoped implementation demonstrate these changes:
 
-## Remaining limits and concrete blockers
+| Synthetic case | Earlier scoped result | Annual result | Explanation |
+|---|---:|---:|---|
+| Joint wages 100,000.50 each: AGI | 200,002 | 200,001 | Sum source cents before rounding the joint line |
+| Same case: withholding 30,000.50 | 30,001 | 30,000 | Upstream `round()` ties to even |
+| Wages 200,055 plus SE profit 500: half-SE deduction | 7 | 6 | Round 13 / 2 at the deduction line |
+| Same case: Additional Medicare Tax | 5 | 4 | Round wage and SE tax lines separately; 0 + 4 |
+| Same case: total federal tax | 36,860 | 36,859 | The Medicare difference; regular tax stays 36,842 |
+| QBI 932 and REIT dividends 1,001: deduction | 387 | 386 | Round separate 20% components before adding |
 
-* Current final general 1040 instructions still identify 2025. Federal tax-table
-  lookup and final 2026 line-by-line output are not represented as complete.
-  Estimates use final published rates and enacted law.
-* Form 7203 basis, at-risk/passive/excess-loss worksheets and underlying K-1
-  preparation remain external. Reviewed S-corporation basis is mandatory;
-  unreviewed entries fail. Unequal partnership SE/QBI amounts require reviewed
-  owner-level deduction allocation.
-* Above-threshold Form 8995-A wage/UBIA/SSTB calculations require reviewed QBI.
-  Mixed/above-cap charitable gifts, special capital gains, carryover-character
-  worksheets and special AMT adjustments are explicitly outside coverage.
-* Form 3800 classification/passive limits remain reviewed inputs; carryovers,
-  carrybacks, transferred/elective-payment and special credits are not computed.
-* Credit eligibility, EITC and other credit worksheets, partial-year/testing-rule
-  HSA cases, special dependent-care cases and 8283 appraisal completion remain
-  external. These are not claimed as calculated merely because transfers exist.
-* Oklahoma A/B/C eligibility and income/sales-tax allocation within capped SALT
-  remain external. Oklahoma EITC needs a reviewed 511-EIC base using its 2020
-  eligibility reference; current federal EITC is not copied automatically.
-  Taxable HSA distributions need an explicit reviewed state additional tax.
-  Nonresident/out-of-state allocation, recapture, use-tax worksheets and penalties
-  remain unsupported.
+Each case is independently accounted for in test comments, rather than accepting
+an unexplained baseline update. Oklahoma keeps OTC half-up line rounding.
+`disable_rounding=True` preserves source precision; tax-table lookups still have
+discrete intervals. Assignment after construction is not reactive: change the
+inputs and rebuild for recalculation, as in the annual planning workflow.
 
-The detailed calculated/manual/unsupported matrix and input safeguards are in
-[README.md](README.md); official references/publication status are in
-[SOURCES.md](SOURCES.md). Every result remains `filing_ready=False`.
+## Coverage limits and annual differences
+
+The active F1040 is a Form subclass that computes its graph, not a wrapper around
+a completed standalone result. Schedule SE, D and the qualified-dividend/tax and
+planning methods retain the 2025 template flow. Named A/E/8949/8889/2441/8995/
+6251/8812/8960/3800 forms integrate the verified scoped 2026 rules. Some scoped
+worksheets remain pure helper functions; their Form classes expose the supported
+transfers. Oklahoma follows the federal-first state convention, with reviewed
+A/B/C transfers and calculated D/F/G children.
+
+This is a supported subset of the annual filing implementation. General 1040,
+Schedule A and 8995 instructions/forms still have publication gaps described in
+[SOURCES.md](SOURCES.md). Subtotal line conventions follow the annual template
+where final 2026 material is unavailable. Federal tax tables, full Schedule 1-A,
+8606/1116/2210/8801 and 8995-A calculations, foreign/retirement/Social Security
+worksheets, complex capital/charitable carryovers and special AMT cases remain
+unsupported or require explicit reviewed totals. Unsupported keys/lines fail.
+External credit and deduction transfers are not represented as calculated forms.
+
+Additional deliberate differences from older callers are explicit payroll boxes,
+QBI/eligibility/basis review gates, separate spouse HSA records, dominant nested
+computed-line overrides during construction, and strict supported-line validation.
+The 2025 state CA/IL implementations are not copied into 2026. Oklahoma residency,
+A/B/C eligibility, capped-SALT allocation, 511-EIC base and special credits/taxes
+remain external. Out-of-state allocation is rejected. All outputs remain planning
+estimates with `filing_ready=False`; no filing, PDF filling or account operations
+are implemented. See [README.md](README.md) for the form coverage matrix.
