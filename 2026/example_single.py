@@ -5,7 +5,7 @@
 #
 
 from f1040 import F1040
-from ok511 import OK511
+from ca540 import CA540
 from form import FilingStatus
 
 inputs = {
@@ -37,10 +37,8 @@ inputs = {
                 },
 }
 
-# Eligible net business profit has been reviewed for QBI.
-inputs['business_qbi_reviewed'] = True
 f = F1040(inputs)
 f.printAllForms()
 print('')
-state = OK511(inputs, f)
-state.printAllForms()
+ca = CA540(inputs, f)
+ca.printAllForms()

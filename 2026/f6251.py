@@ -1,51 +1,116 @@
-from common import annual_calculation, number
-from decimal import Decimal as D
-from form import Form
+from form import Form, FilingStatus
 
 class F6251(Form):
-    @annual_calculation
-    def __init__(f, inputs, f1040, sched_a, sched_d, amt_sched_d=None):
-        super().__init__(inputs)
-        if amt_sched_d is not None and amt_sched_d is not sched_d:
-            raise NotImplementedError('Different AMT capital basis requires reviewed AMT adjustment')
-        idx=inputs['status']
-        itemizes=f1040.props['itemized']
-        if itemizes and 'reviewed_itemized' in inputs and 'reviewed_amt_itemized' not in inputs:
-            raise ValueError('Reviewed itemized deductions require reviewed_amt_itemized')
-        if inputs.get('reviewed_additional_deductions') and 'reviewed_amt_additional_deductions' not in inputs:
-            raise ValueError('Additional deductions need explicit AMT counterpart')
-        amt_itemized=(inputs['reviewed_amt_itemized'] if 'reviewed_itemized' in inputs else sched_a['17']-sched_a['5e']) if itemizes else 0
-        # Section 68 does not apply for AMT. External deduction differences are explicit.
-        f['1a']=f1040['14']
-        f['1b']=f1040['11b']-f['1a']
-        f['2a']=f1040['12e']-amt_itemized
-        f['2g']=inputs.get('private_activity_bond_interest',0)
-        f['3']=inputs.get('reviewed_amt_adjustments',0)+inputs.get('reviewed_additional_deductions',0)-inputs.get('reviewed_amt_additional_deductions',0)
-        amti=f['1b']+f['2a']+f['2g']+f['2i']+f['3']
-        exemption=[90100,140200,70100,90100,140200][idx]
-        phaseout=1000000 if idx in (1,4) else 500000
-        if idx==2:
-            amti+=min(exemption,max(0,amti-(phaseout+2*exemption))*.5)
-        f['4']=amti
-        f['5']=max(0,exemption-max(0,f['4']-phaseout)*.5)
-        f['6']=max(0,f['4']-f['5'])
-        switch=122250 if idx==2 else 244500
-        def tax(value):
-            return min(value,switch)*D('.26')+max(0,value-switch)*D('.28')
-        excess=number(f['6'])
-        regular_preferred=f1040['3a']+max(0,min(sched_d['15'],sched_d['16']))
-        preferred=number(min(f['6'],regular_preferred))
-        ordinary=excess-preferred
-        regular_ordinary=number(max(0,f1040['15']-regular_preferred))
-        limits=f1040.CAPITAL[idx]
-        zero=min(preferred,max(0,limits[0]-regular_ordinary))
-        fifteen=min(preferred-zero,max(0,limits[1]-max(regular_ordinary,limits[0])))
-        f['7']=min(tax(excess),tax(ordinary)+fifteen*D('.15')+(preferred-zero-fifteen)*D('.20'))
-        f['9']=f['7']
-        f['10']=f1040['16']
-        f['11']=max(0,f['9']-f['10'])
-        f.details=dict(amti=f['4'],exemption=f['5'],tentative=f['9'])
-        f.must_file=bool(f['11'] or inputs.get('reviewed_amt_adjustments') or f['2i'])
-        f.props['AMT']=bool(f['11'])
+    """Form 6251, Alternative Minimum Tax"""
+    EXEMPTIONS = [88100, 137000, 68500, 88100, 137000]
+    EXEMPT_LIMITS = [626350, 1252700, 626350, 626350, 1252700]
+    RATE_CHANGE = [239100, 239100, 119550, 239100, 239100]
+    def __init__(f, inputs, f1040, sched_a, sched_d, sched_d_re):
+        """sched_d is the regular tax schedule D. sched_d_re is schedule D
+           refigured for AMT.
+        """
+        super(F6251, f).__init__(inputs)
+        f['1a'] = f1040['14'] - f1040['s1a_37']
+        f['1b'] = f1040['11b'] - f['1a']
+        f['2a'] = sched_a.get('7') if sched_a else f1040.get('12e')
 
-    def title(f): return 'Form 6251'
+        if 's1_1' in f1040:
+            # TODO: refunds from 1040 schedule 1, line 8z
+            f['2b'] = -f1040['s1_1']
+
+        if (f.rowsum(['2[c-z]', '3']) or 0) < 0:
+            f.must_file = True
+
+        f['4'] = f.rowsum(['1b', '2[a-z]', '3'])
+        if inputs['status'] == FilingStatus.SEPARATE:
+            UPPER = 8 * EXEMPTIONS[inputs['status']] + \
+                        EXEMPT_LIMITS[inputs['status']]
+            LOWER = 4 * EXEMPTIONS[inputs['status']] + \
+                        EXEMPT_LIMITS[inputs['status']]
+            if f['4'] >= UPPER:
+                f['4'] += EXEMPTIONS[inputs['status']]
+            elif f['4'] > LOWER:
+                f['4'] += (f['4'] - LOWER) * .25
+        f['5'] = f.exemption(inputs)
+        f['6'] = f['4'] - f['5']
+        if f['6'] <= 0:
+            # TODO: form 4972, schedule J
+            f['6'] = 0
+            f['10'] = max(0, f1040['16'] + f1040['s2_1z'] - f1040['s3_1'])
+            return
+
+        # TODO: capital gains refigured for the AMT
+        # TODO: form 2555
+        if (f1040['7a'] and not sched_d.mustFile()) or f1040['3a'] or \
+                (sched_d_re['15'] > 0 and sched_d_re['16'] > 0):
+            f['12'] = f['6']
+            # TODO: Schedule D tax worksheet
+            assert(not sched_d_re['18'] and not sched_d_re['19'])
+            cg_re = f1040.div_cap_gain_tax_worksheet(inputs, sched_d_re)
+            f['13'] = cg_re['4']
+            f['14'] = sched_d_re.get('19')
+            f['15'] = f['13']
+            f['16'] = min(f['12'], f['15'])
+            f['17'] = f['12'] - f['16']
+            f['18'] = f.amt(inputs['status'], f['17'])
+            f['19'] = f1040.CAPGAIN15_LIMITS[inputs['status']]
+            cg = f1040.div_cap_gain_tax_worksheet(inputs, sched_d)
+            f['20'] = cg['5']
+            f['21'] = max(0, f['19'] - f['20'])
+            f['22'] = min(f['12'], f['13'])
+            f['23'] = min(f['21'], f['22'])
+            f['24'] = f['22'] - f['23']
+            f['25'] = f1040.CAPGAIN20_LIMITS[inputs['status']]
+            f['26'] = f['21']
+            f['27'] = cg['5']
+            f['28'] = f['26'] + f['27']
+            f['29'] = max(0, f['25'] - f['28'])
+            f['30'] = min(f['24'], f['29'])
+            f['31'] = f['30'] * .15
+            f['32'] = f['23'] + f['30']
+            if f['32'] != f['12']:
+                f['33'] = f['22'] - f['32']
+                f['34'] = f['33'] * .20
+                if f['14']:
+                    f['35'] = f.rowsum(['17', '32', '33'])
+                    f['36'] = f['12'] - f['35']
+                    f['37'] = f['36'] * .25
+            f['38'] = f.rowsum(['18', '31', '34', '37'])
+            f['39'] = f.amt(inputs['status'], f['12'])
+            f['40'] = min(f['38'], f['39'])
+            f['7'] = f['40']
+        else:
+            f['7'] = f.amt(inputs['status'], f['6'])
+
+        # TODO: form 1116
+        f['8'] = f1040['s3_1']
+        f.comment['9'] = 'Tentative Minimum Tax'
+        f['9'] = f['7'] - f['8']
+        # TODO: form 4972, schedule J
+        f.comment['10'] = 'Regular Tax'
+        f['10'] = max(0, f1040['16'] + f1040['s2_1z'] - f1040['s3_1'])
+        f.comment['11'] = 'AMT'
+        f['11'] = max(0, f['9'] - f['10'])
+        if f['7'] > f['10']:
+            f.must_file = True
+
+    def exemption(f, inputs):
+        w = {}
+        w['1'] = f.EXEMPTIONS[inputs['status']]
+        w['2'] = f['4']
+        w['3'] = f.EXEMPT_LIMITS[inputs['status']]
+        w['4'] = max(w['2'] - w['3'], 0)
+        w['5'] = w['4'] * .25
+        w['6'] = max(w['1'] - w['5'], 0)
+        # TODO: certain children under age 24
+        return w['6']
+
+    def amt(f, status, val):
+        thresh = f.RATE_CHANGE[status]
+        if val <= thresh:
+            return val * .26
+        else:
+            return val * .28 - thresh * .02
+
+    def title(self):
+        return 'Form 6251'

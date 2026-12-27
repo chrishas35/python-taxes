@@ -7,15 +7,16 @@
 # This example includes exercise of some ISOs that cause
 # this couple to be paying AMT instead of regular tax. Form 6251 is added.
 #
-# Minimum tax credit carryovers require external computation.
+# If this is not the latest tax year, this will also generate part of Form
+# 8801 for the following year which is needed for the AMT credit.
 #
-# Oklahoma is calculated after the federal return.
+# We compute CA state AMT, but it ends up being zero in this case.
 #
 # Refunds are due on both returns.
 #
 
 from f1040 import F1040
-from ok511 import OK511
+from ca540 import CA540
 from form import FilingStatus
 
 # Note that some of the quantities below we need to list separately for each
@@ -53,12 +54,13 @@ inputs = {
     'F6251' : {
                 '2i' : 50000, # Excess of AMT income over regular income
               },
+    'CA540sp' : {
+                  '10' : 50000,
+                },
 }
 
-# Eligible net business profit has been reviewed for QBI.
-inputs['business_qbi_reviewed'] = True
 f = F1040(inputs)
 f.printAllForms()
 print('')
-state = OK511(inputs, f)
-state.printAllForms()
+ca = CA540(inputs, f)
+ca.printAllForms()

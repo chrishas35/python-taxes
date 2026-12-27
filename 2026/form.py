@@ -27,13 +27,11 @@ class Form(object):
         self.forms = []
         self.disable_rounding = inputs.get('disable_rounding', False)
         name = self.__class__.__name__
-        self.overrides = {}
         if name in inputs:
             if init_idx is not None:
                 init_dict = inputs[name][init_idx]
             else:
                 init_dict = inputs[name]
-            self.overrides = dict(init_dict)
             for k in init_dict:
                 self[k] = init_dict[k]
 
@@ -56,9 +54,6 @@ class Form(object):
         return i in self.data
 
     def __setitem__(self, i, val):
-        # A populated computed line may be overridden before dependent lines run.
-        if val is not None and getattr(self, '_calculating', False):
-            val = self.overrides.get(i, val)
         if val is None:
             if i in self.data:
                 del self.data[i]
@@ -148,3 +143,4 @@ class Form(object):
             else:
                 print(f'{prefix}begin {k} == {val}')
         return found_diff
+                    

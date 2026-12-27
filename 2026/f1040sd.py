@@ -1,13 +1,9 @@
-from common import annual_calculation
 from form import Form, FilingStatus
-from f8949 import F8949
 
 class F1040sd(Form):
-    @annual_calculation
     def __init__(f, inputs):
         super(F1040sd, f).__init__(inputs)
-        tx = f.addForm(F8949(inputs))
-        if not tx.mustFile() and 'F1040sd' not in inputs and 'capital_gain_dist' not in inputs and 'capital_gain_long' not in inputs \
+        if 'capital_gain_long' not in inputs \
                and 'capital_loss_long' not in inputs \
                and 'capital_gain_short' not in inputs \
                and 'capital_loss_short' not in inputs \
@@ -16,11 +12,9 @@ class F1040sd(Form):
             return
         f.must_file = True
         f['1'] = inputs.get('capital_gain_short', 0) - inputs.get('capital_loss_short', 0)
-        f['2'] = tx['short']
         f['6'] = inputs.get('capital_gain_carryover_short')
         f['7'] = f.rowsum(['1', '2', '3', '4', '5', '6'])
         f['8'] = inputs.get('capital_gain_long', 0) - inputs.get('capital_loss_long', 0)
-        f['9'] = tx['long']
         f['13'] = inputs.get('capital_gain_dist')
         f['14'] = inputs.get('capital_gain_carryover_long')
         f['15'] = f.rowsum(['8', '9', '10', '11', '12', '13', '14'])

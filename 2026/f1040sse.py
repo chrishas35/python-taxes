@@ -1,12 +1,9 @@
-from common import annual_calculation
 from form import Form
 
-# 2026 taxable maximum: https://www.ssa.gov/cola/factsheets/2026.html
-SS_WAGE_LIMIT = 184500
+SS_WAGE_LIMIT = 176100
 
 # Not implemented: optional methods
 class F1040sse(Form):
-    @annual_calculation
     def __init__(self, inputs):
         super(F1040sse, self).__init__(inputs)
         self['2'] = inputs.get('business_income', 0) - inputs.get('business_expenses', 0)

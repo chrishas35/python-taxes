@@ -1,4 +1,3 @@
-from common import annual_calculation
 from form import Form, FilingStatus
 
 MEDICARE_RATE = 0.0145
@@ -6,7 +5,6 @@ MEDICARE_RATE = 0.0145
 class F8959(Form):
     """Form 8959, Additional Medicare Tax"""
     THRESHOLDS = [200000, 250000, 125000, 200000, 200000]
-    @annual_calculation
     def __init__(f, inputs, sse):
         super(F8959, f).__init__(inputs)
         f['1'] = f.spouseSum(inputs, 'wages_medicare')
